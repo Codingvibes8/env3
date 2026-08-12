@@ -126,3 +126,59 @@ create policy "Members can read activity logs"
 create policy "Members can insert activity entries"
   on public.activity for insert
   with check (public.is_project_member(project_id));
+
+-- 5. Global Secrets Table (for LLM, inference harnesses, and subscription variables)
+create table if not exists public.global_secrets (
+  id uuid primary key default uuid_generate_v4(),
+  user_id uuid references auth.users(id) on delete cascade not null,
+  key text not null,
+  value text not null,
+  category text check (category in ('llm', 'harness', 'subscription', 'other')) not null default 'other',
+  provider text,
+  is_sensitive boolean default false not null,
+  note text,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  unique(user_id, key)
+);
+
+-- Enable RLS on global_secrets
+alter table public.global_secrets enable row level security;
+
+-- RLS Policies: Global Secrets
+create policy global_secrets_owner on public.global_secrets
+  for all using (user_id = auth.uid());
+
+-- 6. Profiles Table (mirrors auth.users to store profile metadata safely)
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  name text,
+  avatar_url text,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+-- Enable RLS on profiles
+alter table public.profiles enable row level security;
+create policy "Profiles are viewable by everyone" on public.profiles for select using (true);
+create policy "Users can update their own profile" on public.profiles for update using (id = auth.uid());
+
+-- Trigger to automatically mirror new auth.users rows into public.profiles
+create or replace function public.handle_new_user()
+returns trigger as $$
+begin
+  insert into public.profiles (id, email, name, avatar_url)
+  values (
+    new.id,
+    new.email,
+    coalesce(new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
+    new.raw_user_meta_data->>'avatar_url'
+  );
+  return new;
+end;
+$$ language plpgsql security definer;
+
+create or replace trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute procedure public.handle_new_user();
+
+

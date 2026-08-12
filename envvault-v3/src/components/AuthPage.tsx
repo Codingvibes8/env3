@@ -7,48 +7,78 @@ import { useStore } from '@/src/lib/store';
 import { toast } from 'sonner';
 
 export const AuthPage: React.FC = () => {
-  const { authMode, setAuthMode, setViewState, login } = useStore();
-  const [email, setEmail] = useState('you@envvault.dev');
-  const [password, setPassword] = useState('demo-password');
+  const { authMode, setAuthMode, setViewState, login, signUp, isLiveSupabase } = useStore();
+  const [email, setEmail] = useState(isLiveSupabase ? '' : 'you@envvault.dev');
+  const [password, setPassword] = useState(isLiveSupabase ? '' : 'demo-password');
   const [isLoading, setIsLoading] = useState(false);
   const [magicLinkSent, setMagicLinkSent] = useState(false);
 
-  const handleOAuthLogin = (provider: string) => {
+  const handleOAuthLogin = async (provider: string) => {
     setIsLoading(true);
     toast.info(`Connecting to ${provider}...`);
-    setTimeout(() => {
+    try {
+      if (isLiveSupabase) {
+        const { supabase } = await import('@/src/lib/supabase');
+        if (supabase) {
+          const { error } = await supabase.auth.signInWithOAuth({
+            provider: provider.toLowerCase() as any,
+            options: {
+              redirectTo: window.location.origin
+            }
+          });
+          if (error) throw error;
+        }
+      } else {
+        setTimeout(() => {
+          setIsLoading(false);
+          login(email || 'dev@github.com');
+          toast.success(`Successfully signed in with ${provider}!`);
+        }, 600);
+      }
+    } catch (err: any) {
+      toast.error(err.message || `Failed to sign in with ${provider}`);
       setIsLoading(false);
-      login(email || 'dev@github.com');
-      toast.success(`Successfully signed in with ${provider}!`);
-    }, 600);
+    }
   };
 
-  const handleMagicLink = (e: React.FormEvent) => {
+  const handleMagicLink = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email) {
       toast.error('Please enter your email address');
       return;
     }
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      await login(email);
       setMagicLinkSent(true);
       toast.success('Magic link sent to your email!');
-    }, 500);
+    } catch (err: any) {
+      toast.error(err.message || 'Failed to send magic link');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handlePasswordSubmit = (e: React.FormEvent) => {
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
       toast.error('Please fill in both email and password');
       return;
     }
     setIsLoading(true);
-    setTimeout(() => {
+    try {
+      if (authMode === 'login') {
+        await login(email, password);
+        toast.success('Welcome back!');
+      } else {
+        await signUp(email, password);
+        toast.success('Registration successful! Please confirm your email or log in.');
+      }
+    } catch (err: any) {
+      toast.error(err.message || 'Authentication failed');
+    } finally {
       setIsLoading(false);
-      login(email);
-      toast.success(authMode === 'login' ? 'Welcome back!' : 'Account created successfully!');
-    }, 500);
+    }
   };
 
   return (
@@ -147,12 +177,14 @@ export const AuthPage: React.FC = () => {
               <p className="text-xs text-zinc-300">
                 We sent a magic sign-in link to <span className="font-mono text-emerald-400">{email}</span>.
               </p>
-              <button
-                onClick={() => login(email)}
-                className="mt-2 text-xs font-mono text-emerald-400 underline hover:text-emerald-300"
-              >
-                (Demo mode: Click here to instantly simulate opening magic link)
-              </button>
+              {!isLiveSupabase && (
+                <button
+                  onClick={() => login(email)}
+                  className="mt-2 text-xs font-mono text-emerald-400 underline hover:text-emerald-300 block text-center w-full"
+                >
+                  (Demo mode: Click here to instantly simulate opening magic link)
+                </button>
+              )}
             </div>
           ) : (
             <form onSubmit={handlePasswordSubmit} className="space-y-4">

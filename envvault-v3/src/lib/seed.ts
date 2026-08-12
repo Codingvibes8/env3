@@ -1,4 +1,4 @@
-import { Project, Secret, TeamMember, ActivityEntry, User } from './types';
+import { Project, Secret, TeamMember, ActivityEntry, User, GlobalSecret } from './types';
 
 export const currentUserDemo: User = {
   id: 'usr_owner_1',
@@ -555,3 +555,61 @@ export const initialActivities: Record<string, ActivityEntry[]> = {
     },
   ],
 };
+
+export const initialGlobalSecrets: GlobalSecret[] = [
+  {
+    id: 'glob_sec_1',
+    key: 'OPENAI_API_KEY',
+    value: 'sk-proj-4M3p9...xT8Y',
+    category: 'llm',
+    provider: 'openai',
+    isSensitive: true,
+    note: 'Global OpenAI API Key for harness agents',
+    updatedAt: '2026-08-10T12:00:00Z',
+    updatedBy: 'Alex Rivera',
+  },
+  {
+    id: 'glob_sec_2',
+    key: 'OPENROUTER_API_KEY',
+    value: 'sk-or-v1-98ab...77cc',
+    category: 'llm',
+    provider: 'openrouter',
+    isSensitive: true,
+    note: 'OpenRouter routing router api key for fallback model logic',
+    updatedAt: '2026-08-11T14:30:00Z',
+    updatedBy: 'Alex Rivera',
+  },
+  {
+    id: 'glob_sec_3',
+    key: 'OLLAMA_HOST',
+    value: 'http://localhost:11434',
+    category: 'harness',
+    provider: 'ollama',
+    isSensitive: false,
+    note: 'Local Ollama endpoint for on-device inference testing',
+    updatedAt: '2026-08-09T09:15:00Z',
+    updatedBy: 'Alex Rivera',
+  },
+  {
+    id: 'glob_sec_4',
+    key: 'APIFY_API_TOKEN',
+    value: 'apify_api_xyz789...token',
+    category: 'subscription',
+    provider: 'apify',
+    isSensitive: true,
+    note: 'Apify web scraping harness token for agents',
+    updatedAt: '2026-08-08T18:00:00Z',
+    updatedBy: 'Alex Rivera',
+  },
+  {
+    id: 'glob_sec_5',
+    key: 'LANGCHAIN_API_KEY',
+    value: 'lsv2_pt_44aa...bc88',
+    category: 'subscription',
+    provider: 'langchain',
+    isSensitive: true,
+    note: 'LangChain tracing and observability client key',
+    updatedAt: '2026-08-05T10:00:00Z',
+    updatedBy: 'Alex Rivera',
+  }
+];

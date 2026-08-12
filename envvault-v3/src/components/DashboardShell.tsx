@@ -17,7 +17,8 @@ import {
   ShieldCheck, 
   FolderPlus,
   Layers,
-  ChevronDown
+  ChevronDown,
+  Bot
 } from 'lucide-react';
 import { useStore } from '@/src/lib/store';
 import { ActiveTab } from '@/src/lib/types';
@@ -44,6 +45,7 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
     logout,
     createProject,
     secrets,
+    globalSecrets,
   } = useStore();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -97,15 +99,18 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         <div className="space-y-1">
           {projects.map((p) => {
             const secretCount = (secrets[p.id] || []).length;
-            const isSelected = p.id === activeProjectId;
+            const isSelected = activeTab !== 'agent-harness' && p.id === activeProjectId;
             return (
               <button
                 key={p.id}
                 onClick={() => {
                   setActiveProject(p.id);
+                  if (activeTab === 'agent-harness') {
+                    setActiveTab('secrets');
+                  }
                   setIsMobileMenuOpen(false);
                 }}
-                className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center gap-3 ${
+                className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
                   isSelected
                     ? 'bg-zinc-950 border-emerald-500/50 shadow-sm'
                     : 'bg-transparent border-transparent hover:bg-zinc-800/50 hover:border-zinc-800'
@@ -134,9 +139,43 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
         {/* New Project Dashed Button */}
         <button
           onClick={() => setIsNewProjectModalOpen(true)}
-          className="w-full p-2 rounded-xl border border-dashed border-zinc-700 hover:border-emerald-500/50 hover:bg-emerald-500/5 text-zinc-400 hover:text-emerald-400 text-xs font-medium transition-all flex items-center justify-center gap-2"
+          className="w-full p-2 rounded-xl border border-dashed border-zinc-700 hover:border-emerald-500/50 hover:bg-emerald-500/5 text-zinc-400 hover:text-emerald-400 text-xs font-medium transition-all flex items-center justify-center gap-2 cursor-pointer"
         >
           <FolderPlus className="w-4 h-4" /> New project
+        </button>
+      </div>
+
+      {/* Global Config / Agent Harness */}
+      <div className="mb-6 space-y-2">
+        <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 uppercase font-semibold px-2">
+          <span>Global Vault</span>
+        </div>
+        <button
+          onClick={() => {
+            setActiveTab('agent-harness');
+            setIsMobileMenuOpen(false);
+          }}
+          className={`w-full p-2.5 rounded-xl border text-left transition-all flex items-center gap-3 cursor-pointer ${
+            activeTab === 'agent-harness'
+              ? 'bg-zinc-950 border-emerald-500/50 shadow-sm text-white font-semibold'
+              : 'bg-transparent border-transparent hover:bg-zinc-800/50 hover:border-zinc-800 text-zinc-400'
+          }`}
+        >
+          <div
+            className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs ${
+              activeTab === 'agent-harness'
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
+                : 'bg-zinc-800 text-zinc-400'
+            }`}
+          >
+            <Bot className="w-4 h-4" />
+          </div>
+          <div className="flex-1 min-w-0">
+            <div className="text-xs font-semibold truncate">Agent & LLM Harness</div>
+            <div className="text-[10px] font-mono truncate">
+              {globalSecrets.length} global variables
+            </div>
+          </div>
         </button>
       </div>
 
@@ -247,12 +286,25 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
 
             {/* Breadcrumb Header */}
             <div className="flex items-center gap-2 text-xs font-mono min-w-0">
-              <span className="text-zinc-500 hidden sm:inline">Projects</span>
-              <span className="text-zinc-600 hidden sm:inline">/</span>
-              <span className="text-white font-semibold truncate">{activeProject?.name}</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-sans">
-                {activeSecrets.length} secrets
-              </span>
+              {activeTab === 'agent-harness' ? (
+                <>
+                  <span className="text-zinc-500 hidden sm:inline">Global</span>
+                  <span className="text-zinc-600 hidden sm:inline">/</span>
+                  <span className="text-white font-semibold truncate">Agent & LLM Harness</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-sans">
+                    {globalSecrets.length} variables
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="text-zinc-500 hidden sm:inline">Projects</span>
+                  <span className="text-zinc-600 hidden sm:inline">/</span>
+                  <span className="text-white font-semibold truncate">{activeProject?.name}</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-[10px] border border-emerald-500/20 font-sans">
+                    {activeSecrets.length} secrets
+                  </span>
+                </>
+              )}
             </div>
           </div>
 
@@ -270,12 +322,14 @@ export const DashboardShell: React.FC<DashboardShellProps> = ({
             </div>
 
             {/* New Secret CTA */}
-            <button
-              onClick={onOpenNewSecretModal}
-              className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5"
-            >
-              <Plus className="w-4 h-4" /> <span className="hidden sm:inline">New secret</span><span className="sm:hidden">Add</span>
-            </button>
+            {activeTab !== 'agent-harness' && (
+              <button
+                onClick={onOpenNewSecretModal}
+                className="px-3.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs transition-all shadow-md shadow-emerald-500/20 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Plus className="w-4 h-4" /> <span className="hidden sm:inline">New secret</span><span className="sm:hidden">Add</span>
+              </button>
+            )}
           </div>
         </header>
 

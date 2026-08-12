@@ -59,6 +59,19 @@ export interface ActivityEntry {
   details?: string;
 }
 
-export type ActiveTab = 'secrets' | 'diff' | 'team' | 'activity' | 'settings';
+export type ActiveTab = 'secrets' | 'diff' | 'team' | 'activity' | 'settings' | 'agent-harness';
 export type ViewState = 'landing' | 'auth' | 'dashboard';
 export type AuthMode = 'login' | 'signup';
+
+export interface GlobalSecret {
+  id: string;
+  key: string;
+  value: string;
+  category: 'llm' | 'harness' | 'subscription' | 'other';
+  provider?: string;
+  isSensitive: boolean;
+  note?: string;
+  updatedAt: string;
+  updatedBy: string;
+}
+
